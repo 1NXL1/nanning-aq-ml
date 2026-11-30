@@ -9,6 +9,7 @@
 
 输出：data/processed/model_metrics.csv、figures/fig_pred_vs_obs.png、figures/fig_importance.png
 """
+import json
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from sklearn.metrics import (mean_absolute_error, mean_squared_error, r2_score,
                              average_precision_score)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+import joblib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C
@@ -127,6 +129,14 @@ def run_regression(df: pd.DataFrame, target: str, label_cn: str) -> pd.DataFrame
     print(res.round(3).to_string(index=False))
     res.to_csv(C.PROCESSED / f"metrics_{target}.csv", index=False, encoding="utf-8-sig")
 
+    # 保存最优线性模型与测试集预测（供 demo、官方对照复用）
+    model_dir = C.ROOT / "models"
+    model_dir.mkdir(exist_ok=True)
+    joblib.dump({"model": ridge, "features": feats}, model_dir / f"ridge_{target}.joblib")
+    pd.DataFrame({"date": Xte.index, "y_true": yte.values, "ridge_pred": ridge.predict(Xte),
+                  "persist_pred": persist.values}).to_csv(
+        C.PROCESSED / f"test_pred_{target}.csv", index=False, encoding="utf-8-sig")
+
     # 预测 vs 观测图
     fig, ax = plt.subplots(figsize=(6.2, 5.6))
     ax.scatter(yte, ridge.predict(Xte), s=10, alpha=0.65, color="#165DFF",
@@ -188,6 +198,11 @@ def run_classification(df: pd.DataFrame) -> pd.DataFrame:
     print(dfm.round(3).to_string(index=False))
     print("混淆矩阵(HistGB 阈值0.5):\n", confusion_matrix(yte_c, (prob >= 0.5).astype(int)))
     dfm.to_csv(C.PROCESSED / "metrics_o3_high_classifier.csv", index=False, encoding="utf-8-sig")
+    model_dir = C.ROOT / "models"
+    model_dir.mkdir(exist_ok=True)
+    joblib.dump({"model": lr, "features": feats, "threshold": thr}, model_dir / "highday_lr.joblib")
+    pd.DataFrame({"date": Xte.index, "prob_high": prob_lr, "y_high": yte_c.values}).to_csv(
+        C.PROCESSED / "test_pred_highday.csv", index=False, encoding="utf-8-sig")
     return dfm, prob, yte_c
 
 
