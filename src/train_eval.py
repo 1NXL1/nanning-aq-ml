@@ -41,6 +41,26 @@ LAG = [f"{c}_lag{i}" for c in ["o3_mda8", "pm25_mean", "pm10_mean"] for i in (1,
       [f"{c}_roll{n}" for c in ["o3_mda8", "pm25_mean", "pm10_mean"] for n in (3, 7)] + ["o3_mda8_diff1"]
 CAL = ["dow", "month", "doy_sin", "doy_cos", "is_weekend", "is_day_off", "is_makeup_workday", "days_to_day_off"]
 
+CN = {
+    "t_max": "最高气温", "t_min": "最低气温", "t_mean": "平均气温", "rh_mean": "平均湿度",
+    "rh_min": "最小湿度", "dew_point_mean": "露点", "precip_sum": "降水量",
+    "pressure_mean": "气压", "cloud_mean": "云量", "wind_speed_mean": "平均风速",
+    "wind_u_mean": "风场u分量", "wind_v_mean": "风场v分量", "radiation_sum": "太阳辐射",
+    "blh_max": "边界层高度", "o3_mda8": "当日O3(MDA8)", "o3_mean": "当日O3均值",
+    "pm25_mean": "当日PM2.5", "pm10_mean": "当日PM10", "no2_mean": "当日NO2",
+    "so2_mean": "当日SO2", "co_max8h": "当日CO最大8h", "us_aqi_max": "当日AQI最大值",
+    "o3_mda8_lag1": "O3滞后1天", "o3_mda8_lag2": "O3滞后2天", "o3_mda8_lag3": "O3滞后3天",
+    "o3_mda8_roll3": "O3近3天均值", "o3_mda8_roll7": "O3近7天均值",
+    "pm25_mean_lag1": "PM2.5滞后1天", "pm25_mean_lag2": "PM2.5滞后2天", "pm25_mean_lag3": "PM2.5滞后3天",
+    "pm25_mean_roll3": "PM2.5近3天均值", "pm25_mean_roll7": "PM2.5近7天均值",
+    "pm10_mean_lag1": "PM10滞后1天", "pm10_mean_lag2": "PM10滞后2天", "pm10_mean_lag3": "PM10滞后3天",
+    "pm10_mean_roll3": "PM10近3天均值", "pm10_mean_roll7": "PM10近7天均值",
+    "o3_mda8_diff1": "O3日变化",
+    "next_dow": "次日星期", "next_month": "次日月份", "next_doy_sin": "次日年周期sin",
+    "next_doy_cos": "次日年周期cos", "next_is_weekend": "次日周末", "next_is_day_off": "次日放假",
+    "next_is_makeup_workday": "次日补班", "next_days_to_day_off": "距节假日天数",
+}
+
 
 def load() -> pd.DataFrame:
     df = pd.read_csv(C.PROCESSED / "daily_dataset.csv", parse_dates=["date"], index_col="date")
@@ -68,7 +88,7 @@ def metrics(y_true, y_pred) -> dict:
     }
 
 
-def run_regression(df: pd.DataFrame, target: str) -> pd.DataFrame:
+def run_regression(df: pd.DataFrame, target: str, label_cn: str) -> pd.DataFrame:
     X, y, feats = xy(df, target)
     train = X.index < SPLIT_DATE
     Xtr, ytr, Xte, yte = X[train], y[train], X[~train], y[~train]
@@ -109,12 +129,14 @@ def run_regression(df: pd.DataFrame, target: str) -> pd.DataFrame:
 
     # 预测 vs 观测图
     fig, ax = plt.subplots(figsize=(6.2, 5.6))
-    ax.scatter(yte, hgb.predict(Xte), s=10, alpha=0.65, color="#165DFF", label="HistGB (R²=%.2f)" % res.loc[4, "R2"])
+    ax.scatter(yte, ridge.predict(Xte), s=10, alpha=0.65, color="#165DFF",
+               label="Ridge (R²=%.2f)" % res.loc[2, "R2"])
     ax.scatter(yte, persist, s=6, alpha=0.35, color="#FF7D00", label="持续性基线")
     lim = [0, max(yte.max(), 200) * 0.95]
     ax.plot(lim, lim, "k--", lw=0.8, label="理想线 y=x")
-    ax.set_xlabel("实际 " + target); ax.set_ylabel("预测 " + target)
-    ax.set_title(f"测试集（2026年）预测效果：{target}")
+    lab = label_cn.replace("O₃", "O3")
+    ax.set_xlabel("实际 " + lab + "（μg/m³）"); ax.set_ylabel("预测 " + lab + "（μg/m³）")
+    ax.set_title(f"测试集（2026年）预测效果：{label_cn}".replace("O₃", "O3"))
     ax.legend(fontsize=9); ax.grid(alpha=0.3)
     plt.tight_layout(); plt.savefig(C.FIGURES / f"fig_pred_{target}.png", dpi=160); plt.close()
     return res, hgb, rf, feats, Xte, yte
@@ -175,6 +197,7 @@ def plot_importance(model, feats, Xtr):
     except AttributeError:
         return
     top = imp.tail(15)
+    top.index = [CN.get(x, x) for x in top.index]
     fig, ax = plt.subplots(figsize=(6.5, 5))
     ax.barh(top.index, top.values, color="#165DFF")
     ax.set_title("特征重要性（随机森林，前15）")
@@ -184,8 +207,8 @@ def plot_importance(model, feats, Xtr):
 
 if __name__ == "__main__":
     df = load()
-    res_o3, hgb_o3, rf_o3, feats, Xte, yte = run_regression(df, "y_next_o3_mda8")
-    res_pm, hgb_pm, rf_pm, _, _, _ = run_regression(df, "y_next_pm25_mean")
+    res_o3, hgb_o3, rf_o3, feats, Xte, yte = run_regression(df, "y_next_o3_mda8", "次日 O₃ MDA8")
+    res_pm, hgb_pm, rf_pm, _, _, _ = run_regression(df, "y_next_pm25_mean", "次日 PM2.5 日均")
     cls_df, prob, ytest = run_classification(df)
     plot_importance(rf_o3, feats, None)
     print("\n全部指标已保存到 data/processed/")
