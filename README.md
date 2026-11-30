@@ -81,10 +81,8 @@ python src/train_eval.py             # -> data/processed/metrics_*.csv, figures/
 
 ## 8. 代码仓库
 
-本地已初始化 Git 并完成提交。推送到远程后，把仓库地址填入开题报告“材料提交”一节：
+已托管于 GitHub：<https://github.com/1NXL1/nanning-aq-ml>
 
 ```bash
-git remote add origin <你的仓库地址>
-git branch -M main
-git push -u origin main
+git clone https://github.com/1NXL1/nanning-aq-ml.git
 ```

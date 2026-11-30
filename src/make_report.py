@@ -267,8 +267,8 @@ bullet(doc, "用滚动窗口重训与阈值调优，把分类从“离线比较�
 
 # ===== 五、材料提交 =====
 heading(doc, "五、材料提交", 1)
-body(doc, "项目代码已用 Git 管理，包含 4 个采集脚本、数据整合、EDA、模型比较脚本、原始与处理后的数据、图表以及 README（运行说明）。仓库地址如下（推送后填入）：")
-body(doc, "代码仓库：https://github.com/________/nanning-aq-ml", indent=False)
+body(doc, "项目代码已用 Git 管理并托管于 GitHub，包含 4 个采集脚本、数据整合、EDA、模型比较脚本、原始与处理后的数据、图表以及 README（运行说明）。")
+body(doc, "代码仓库：https://github.com/1NXL1/nanning-aq-ml", indent=False)
 body(doc, "运行方式：安装 requirements.txt 后，依次运行 4 个采集脚本、build_dataset.py、eda.py、train_eval.py，即可复现全部数字与图表。")
 
 doc.save(OUT)
