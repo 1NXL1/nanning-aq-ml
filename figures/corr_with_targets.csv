@@ -1,0 +1,12 @@
+﻿,o3_mda8,pm25_mean
+o3_mda8,1.0,0.32
+pm25_mean,0.32,1.0
+t_max,0.46,-0.3
+rh_mean,-0.23,-0.33
+wind_speed_mean,-0.25,-0.34
+wind_u_mean,0.27,0.08
+precip_sum,-0.16,-0.23
+radiation_sum,0.61,-0.14
+blh_max,0.55,0.05
+cloud_mean,-0.51,-0.26
+pressure_mean,-0.23,0.36
