@@ -13,6 +13,10 @@ END_DATE = "2026-11-29"
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
+CLEANED = ROOT / "data" / "cleaned"
+AUDIT = ROOT / "data" / "audit"
+CANDIDATES = ROOT / "data" / "candidates"
+FINAL = ROOT / "data" / "final"
 FIGURES = ROOT / "figures"
-for _p in (RAW, PROCESSED, FIGURES):
+for _p in (RAW, PROCESSED, CLEANED, AUDIT, CANDIDATES, FINAL, FIGURES):
     _p.mkdir(parents=True, exist_ok=True)

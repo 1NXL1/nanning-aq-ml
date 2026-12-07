@@ -1,0 +1,55 @@
+﻿字段,类型,单位或取值,角色,说明
+o3_mda8,float,μg/m³,特征,当日 O₃ 日最大 8 小时滑动平均（MDA8）
+o3_mean,float,μg/m³,特征,当日 O₃ 小时均值
+pm25_mean,float,μg/m³,特征,当日 PM2.5 24 小时均值
+pm10_mean,float,μg/m³,特征,当日 PM10 24 小时均值
+no2_mean,float,μg/m³,特征,当日 NO₂ 小时均值
+so2_mean,float,μg/m³,特征,当日 SO₂ 小时均值
+co_max8h,float,μg/m³,特征,当日 CO 最大 8 小时滑动均值（未换算为 mg/m³）
+t_max,float,°C,特征,当日最高气温
+t_min,float,°C,特征,当日最低气温
+t_mean,float,°C,特征,当日平均气温
+rh_mean,float,%,特征,当日平均相对湿度
+rh_min,float,%,特征,当日最小相对湿度
+dew_point_mean,float,°C,特征,当日平均露点温度
+precip_sum,float,mm,特征,当日累计降水
+pressure_mean,float,hPa,特征,当日平均海平面气压
+cloud_mean,float,%,特征,当日平均云量
+wind_speed_mean,float,m/s,特征,当日平均风速
+wind_u_mean,float,m/s,特征,当日平均纬向风分量（东正）
+wind_v_mean,float,m/s,特征,当日平均经向风分量（北正）
+radiation_sum,float,MJ/m²,特征,当日太阳短波辐射累计
+blh_max_imputed,float,m,特征,边界层高度：缺失时用同月气候态中位数插补
+blh_missing,int,0/1,特征,边界层高度缺失标记（1=原始值缺测）
+dow,int,0—6,特征,星期几（0=周一）
+month,int,1—12,特征,月份
+doy,int,1—366,特征,一年中的第几天
+doy_sin,float,"[-1,1]",特征,年内日期的正弦编码
+doy_cos,float,"[-1,1]",特征,年内日期的余弦编码
+is_weekend,int,0/1,特征,是否周末
+is_day_off,int,0/1,特征,是否法定放假日（含调休）
+is_makeup_workday,int,0/1,特征,是否调休补班日
+days_to_day_off,float,天,特征,距最近法定假日的天数，负值表示假日尚未到来
+o3_mda8_lag1,float,μg/m³,特征,前 1 日 O₃ MDA8
+o3_mda8_lag2,float,μg/m³,特征,前 2 日 O₃ MDA8
+o3_mda8_lag3,float,μg/m³,特征,前 3 日 O₃ MDA8
+o3_mda8_roll3,float,μg/m³,特征,前 1—3 日 O₃ MDA8 均值
+o3_mda8_roll7,float,μg/m³,特征,前 1—7 日 O₃ MDA8 均值
+pm25_mean_lag1,float,μg/m³,特征,前 1 日 PM2.5 日均
+pm25_mean_lag2,float,μg/m³,特征,前 2 日 PM2.5 日均
+pm25_mean_lag3,float,μg/m³,特征,前 3 日 PM2.5 日均
+pm25_mean_roll3,float,μg/m³,特征,前 1—3 日 PM2.5 日均
+pm25_mean_roll7,float,μg/m³,特征,前 1—7 日 PM2.5 日均
+pm10_mean_lag1,float,μg/m³,特征,前 1 日 PM10 日均
+pm10_mean_lag2,float,μg/m³,特征,前 2 日 PM10 日均
+pm10_mean_lag3,float,μg/m³,特征,前 3 日 PM10 日均
+pm10_mean_roll3,float,μg/m³,特征,前 1—3 日 PM10 日均
+pm10_mean_roll7,float,μg/m³,特征,前 1—7 日 PM10 日均
+o3_mda8_diff1,float,μg/m³,特征,当日 O₃ MDA8 与前一日之差
+y_next_o3_mda8,float,μg/m³,标签,t+1 日 O₃ MDA8（回归主目标）
+y_next_pm25_mean,float,μg/m³,标签,t+1 日 PM2.5 日均（回归副目标）
+y_next_pm10_mean,float,μg/m³,标签,t+1 日 PM10 日均（备选目标）
+y_next_o3_exceed,int,0/1,标签,t+1 日 O₃ MDA8 是否超过 160 μg/m³
+y_high90,int,0/1,标签,t+1 日 O₃ MDA8 是否超过训练集 90 分位（143.2）
+y_pm25_high,int,0/1,标签,t+1 日 PM2.5 是否超过训练集 90 分位（43.3）
+split,str,train/test,划分,按时间划分：train=2023-01-08—2025-12-31，test=2026-01-01—2026-11-28

@@ -20,7 +20,13 @@ nanning-aq-ml/
 │   ├── collect_official.py        # 数据源3：南宁市生态环境局官网（月报/趋势预测）
 │   ├── collect_holidays.py        # 数据源4：timor.tech 法定节假日 API
 │   ├── collect_forecast_daily.py  # 官方半月预测图的逐日等级解析（OCR，可选）
+│   ├── clean_data.py              # 清洗：PM10≥PM2.5、月报等级逻辑、缺测标记
 │   ├── build_dataset.py           # 小时→日聚合、多源对齐、特征构建
+│   ├── audit_data.py              # 盘点、质量规则、问题案例、合并核查与样本溯源
+│   ├── eda_stage2.py              # 指南二 EDA：6 个问题与图表
+│   ├── build_candidates.py        # 6 套候选数据集（C0—C5）
+│   ├── finalize_dataset.py        # 最终数据集、字段说明、划分记录
+│   ├── check_final_dataset.py     # 最终数据集核验与 Ridge 冒烟测试
 │   ├── aqi.py                     # 按 HJ 633—2012 由浓度换算 AQI 与等级
 │   ├── eda.py                     # 数据探索与图表
 │   ├── train_eval.py              # 基线 + 模型比较 + 评估，保存模型与测试集预测
@@ -28,7 +34,11 @@ nanning-aq-ml/
 │   ├── predict.py                 # 命令行预测 demo
 │   └── app.py                     # 网页预测 demo（Flask）
 ├── data/raw/                      # 采集到的原始数据（csv，含预测图与 OCR 缓存）
+├── data/cleaned/                  # 清洗后的气象、空气质量、官方月报
 ├── data/processed/                # 建模表、AQI 表、测试集预测与指标结果
+├── data/audit/                    # 盘点表、质量规则、问题与前后对照、合并统计、EDA 结论
+├── data/candidates/               # 6 套候选数据集
+├── data/final/                    # 最终建模表、字段说明、划分记录、核验结果
 ├── models/                        # Ridge O₃、Ridge PM2.5、高值日逻辑回归
 ├── figures/                       # 探索与评估图表
 ├── report/开题报告_南宁空气质量次日预测.docx / .pdf
@@ -44,11 +54,19 @@ python src/collect_air_quality.py    # -> data/raw/air_quality_hourly.csv    (34
 python src/collect_holidays.py       # -> data/raw/holidays.csv              (145 条)
 python src/collect_official.py       # -> data/raw/official_monthly.csv 等   (月报 50 篇、趋势预测 139 篇)
 python src/collect_forecast_daily.py # -> data/raw/official_forecast_daily.csv (可选，需 OCR，约 10 分钟)
+python src/clean_data.py             # -> data/cleaned/*.csv               (清洗与缺测标记)
 python src/build_dataset.py          # -> data/processed/daily_dataset.csv   (1,429 天)
 python src/aqi.py                    # -> data/processed/daily_aqi.csv       (AQI 与等级)
 python src/eda.py                    # -> figures/ 探索图
 python src/train_eval.py             # -> metrics_*.csv、test_pred_*.csv、models/*.joblib、评估图
 python src/compare_official.py       # -> grade_summary.csv、grade_comparison.csv、fig_grade_compare.png
+
+# 指南二：数据质量、EDA 与数据集版本
+python src/audit_data.py             # -> data/audit/*.csv                  (盘点、14 条规则、7 项问题、合并统计)
+python src/eda_stage2.py             # -> figures/stage2/fig_q1—q6.png       (6 个分析问题)
+python src/build_candidates.py       # -> data/candidates/C0—C5.csv         (6 套候选数据集)
+python src/finalize_dataset.py       # -> data/final/model_dataset.csv 等    (1,421 行、47 个特征)
+python src/check_final_dataset.py    # -> data/final/verification.json      (缺失/重复/划分/Ridge 冒烟测试)
 ```
 
 `collect_official.py` 逐页抓取官网列表页，含 0.6~0.8 秒请求间隔，全量运行约 3~5 分钟；其余脚本均可在 1 分钟内完成。
@@ -80,7 +98,7 @@ python src/compare_official.py       # -> grade_summary.csv、grade_comparison.c
 | 次日 PM2.5 | 持续性 | 5.46 | 7.50 | 0.568 |
 | 次日 PM2.5 | Ridge | **5.12** | **6.56** | **0.669** |
 
-高 O₃ 日识别（阈值取训练集 90 分位 144.6 μg/m³，测试集正例 18.4%）：逻辑回归 F1 0.582 / PR-AUC 0.655，优于持续性规则 F1 0.525。
+高 O₃ 日识别（阈值取训练集 90 分位（本轮复核为 143.2 μg/m³），测试集正例 18.4%）：逻辑回归 F1 0.582 / PR-AUC 0.655，优于持续性规则 F1 0.525。
 
 ### 6.1 与官方半月趋势预测的对照
 
@@ -138,3 +156,55 @@ python src/app.py          # 打开 http://127.0.0.1:8000
 ```bash
 git clone https://github.com/1NXL1/nanning-aq-ml.git
 ```
+
+
+## 10. 指南二：数据质量与数据集构建
+
+本阶段在指南一的数据与任务基础上，完成盘点、清洗、整合核查、探索性分析和候选数据集比较，最终确定 `data/final/model_dataset.csv`。
+
+| 产出 | 路径 | 内容 |
+|---|---|---|
+| 数据源盘点 | `data/audit/source_inventory.csv` | 7 个源表/子表的记录数、覆盖范围、关键字段、用途与缺口 |
+| 质量检查 | `data/audit/quality_rules.csv` | 14 条检查规则与结果 |
+| 问题清单 | `data/audit/quality_issues.csv` | 7 项问题、规模、证据与处理依据 |
+| 前后对照 | `data/audit/before_after.csv` | 6 个实际记录的处理前后变化 |
+| 合并核查 | `data/audit/merge_stats.csv` | 5 组匹配的匹配数与未匹配原因 |
+| 样本溯源 | `data/audit/sample_trace.csv` | 2025-06-15 从原始小时记录到整合样本的逐项对应 |
+| EDA | `figures/stage2/`、`data/audit/eda_findings.csv` | 6 个问题、图表、发现及对设计的影响 |
+| 候选数据集 | `data/candidates/`、`data/audit/candidate_comparison.csv` | C0—C5 六套方案与比较表 |
+| 最终数据集 | `data/final/model_dataset.csv` | 1,421 行 × 55 列（47 特征 + 3 标签 + 3 辅助标签 + 日期/划分） |
+
+### 10.1 最终数据集
+
+- 样本：2023-01-08—2026-11-28，共 1,421 天，无缺失、无重复日期。
+- 特征：47 个，只使用 t 日及以前可获得的观测、气象、日历与滞后项；`blh_max` 缺失的 183 天用同月气候态中位数插补，并保留 `blh_missing` 标记。
+- 标签：`y_next_o3_mda8`、`y_next_pm25_mean`；分类标签 `y_next_o3_exceed`（>160）、`y_high90`（>143.2）、`y_pm25_high`（>43.3）。
+- 划分：`split` 列按时间切分，train 1,089 天（2023-01-08—2025-12-31），test 332 天（2026-01-01—2026-11-28），不打乱、不交叉。
+- 阈值只用训练集计算，测试集不参与标签阈值与任何特征统计。
+
+读取示例：
+
+```python
+import pandas as pd
+df = pd.read_csv("data/final/model_dataset.csv", parse_dates=["date"])
+train = df[df.split == "train"]
+test = df[df.split == "test"]
+feature_cols = [c for c in df.columns if c not in ("date", "split") and not c.startswith("y_")]
+X_train, y_train = train[feature_cols], train["y_next_o3_mda8"]
+X_test, y_test = test[feature_cols], test["y_next_o3_mda8"]
+```
+
+字段说明见 `data/final/data_dictionary.csv`（55 行），划分记录见 `data/final/split_records.csv`，数据集体检结果见 `data/final/verification.json`（Ridge 冒烟测试：O₃ MAE 14.90 / R² 0.589，PM₂.₅ MAE 5.33 / R² 0.655）。
+
+### 10.2 候选方案速览
+
+| 方案 | 差异 | 样本数 | 用途 |
+|---|---|---|---|
+| C0 | 全部可得字段，含官方月报与未插补边界层 | 1,212 | 信息上界对照 |
+| C1 | 核心特征，弃边界层与官方字段 | 1,421 | 最大覆盖对照 |
+| C2 | C1 + 边界层插补与缺失标记 | 1,421 | **主数据集** |
+| C3 | C2 + 90 分位高值标签 | 1,421 | 高值日分类 |
+| C4 | C2 的 3—10 月样本 | 980 | 暖季 O₃ 诊断 |
+| C5 | C2 的 11—2 月样本，主目标 PM₂.₅ | 441 | 冬季 PM₂.₅ 诊断 |
+
+数据集报告见 `report/数据集报告_南宁空气质量次日预测.docx`。

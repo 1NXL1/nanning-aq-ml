@@ -1,0 +1,20 @@
+{
+  "dataset": "南宁市次日空气质量建模数据集（指南二最终版）",
+  "source_candidate": "C2_core_blh",
+  "rows": 1421,
+  "features": 47,
+  "date_range": "2023-01-08 — 2026-11-28",
+  "targets": [
+    "y_next_o3_mda8",
+    "y_next_pm25_mean"
+  ],
+  "classification_labels": {
+    "y_next_o3_exceed": ">160 μg/m³",
+    "y_high90": ">143.2 μg/m³",
+    "y_pm25_high": ">43.3 μg/m³"
+  },
+  "threshold_rule": "90 分位阈值仅用训练集（2023-01-08—2025-12-31）计算，测试集不参与",
+  "split": "时间外推：train 2023-01-08—2025-12-31；test 2026-01-01—2026-11-28",
+  "leakage_control": "特征只使用 t 日及以前可获得的观测与 t+1 日日历；标签为 t+1 日实测",
+  "feature_count": 47
+}

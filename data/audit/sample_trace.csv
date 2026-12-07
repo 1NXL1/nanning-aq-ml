@@ -1,0 +1,10 @@
+﻿层级,字段,原始取值,整合后
+S1 气象（24 条小时记录）,t_max / t_min,32.6 / 24.8 °C,t_max=32.6，t_min=24.8
+S1 气象,relative_humidity_2m,24 小时均值 84.9%,rh_mean=84.9，rh_min=69
+S1 气象,shortwave_radiation,24 小时累计 5620 W·h/m²,radiation_sum=20.23 MJ/m²
+S1 气象,boundary_layer_height,当日最大值 1075 m,blh_max=1075
+S2 空气质量（24 条小时记录）,ozone → O₃ MDA8,小时峰值 182 μg/m³,o3_mda8=158.5 μg/m³
+S2 空气质量,pm2_5 / pm10,日均 28.0 / 28.5 μg/m³,pm25_mean=28.0，pm10_mean=28.5
+S3 官方月报,pm25_ugm3,12 μg/m³（2025-06）,official_pm25=12
+S4 节假日,is_day_off,无记录（2025-06-15 为普通周日）,dow=6，is_day_off=0
+整合结果,O₃ 次日标签,由 2025-06-16 的 O₃ MDA8 回填,y_next_o3_mda8=87.5

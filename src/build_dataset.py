@@ -20,11 +20,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C
 
 
+def _read(name: str, base, **kw) -> pd.DataFrame:
+    """优先读取清洗后的表；清洗表不存在时退回原始表，保证脚本可单独运行。"""
+    path = base / name
+    if not path.exists():
+        path = C.RAW / name
+    return pd.read_csv(path, **kw)
+
+
 def load_raw() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    w = pd.read_csv(C.RAW / "weather_hourly.csv", parse_dates=["time"])
-    a = pd.read_csv(C.RAW / "air_quality_hourly.csv", parse_dates=["time"])
+    w = _read("weather_hourly.csv", C.CLEANED, parse_dates=["time"])
+    a = _read("air_quality_hourly.csv", C.CLEANED, parse_dates=["time"])
     h = pd.read_csv(C.RAW / "holidays.csv", parse_dates=["date"])
-    m = pd.read_csv(C.RAW / "official_monthly.csv")
+    m = _read("official_monthly.csv", C.CLEANED)
     return w, a, h, m
 
 
@@ -68,6 +76,7 @@ def daily_weather(w: pd.DataFrame) -> pd.DataFrame:
         "wind_v_mean": v.resample("D").mean(),
         "radiation_sum": rad,
         "blh_max": w["boundary_layer_height"].resample("D").max(),
+        "blh_hours": w["boundary_layer_height"].resample("D").count(),
         "w_hours": w["temperature_2m"].resample("D").count(),
     })
     return df
@@ -105,6 +114,9 @@ def calendar_features(h: pd.DataFrame, index: pd.DatetimeIndex) -> pd.DataFrame:
 
 def merge_official(df: pd.DataFrame, m: pd.DataFrame) -> pd.DataFrame:
     m = m.copy()
+    # 只保留通过“等级天数不超过当月天数”校验的月份（2022-11、2022-12 被剔除）
+    if "grade_consistent" in m.columns:
+        m = m[m["grade_consistent"].astype(bool)]
     m["ym"] = m["year"].astype(int) * 100 + m["month"].astype(int)
     keep = ["ym", "pm25_ugm3", "pm10_ugm3", "days_excellent", "days_good",
             "days_light_pollution", "good_rate_pct", "composite_index"]
@@ -159,6 +171,7 @@ def main():
     out = C.PROCESSED / "daily_dataset.csv"
     df.to_csv(out, encoding="utf-8-sig")
     print(f"[dataset] 日尺度样本 {len(df)} 行, {df.index.min().date()} ~ {df.index.max().date()} -> {out}")
+    print(f"[dataset] 边界层高度缺测小时: {int(df['blh_hours'].isna().sum())} 天")
     print(f"[dataset] 缺失率 Top10:\n{df.isna().mean().sort_values(ascending=False).head(10).round(3).to_string()}")
     print(f"[dataset] O3 超标日占比(标签): {df['y_next_o3_exceed'].mean():.2%}")
 
