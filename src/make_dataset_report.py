@@ -15,6 +15,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config as C
@@ -51,6 +52,29 @@ def set_font(run, name="宋体", size=12, bold=False, color=(0, 0, 0)):
     rFonts.set(qn("w:ascii"), "Times New Roman")
     rFonts.set(qn("w:hAnsi"), "Times New Roman")
     rFonts.set(qn("w:eastAsia"), name)
+
+REPO_URL = "https://github.com/1NXL1/nanning-aq-ml"
+
+def add_hyperlink(paragraph, url, text, size=12, name="宋体"):
+    """在段落末尾追加一个可点击的外部超链接。"""
+    r_id = paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True)
+    h = OxmlElement("w:hyperlink")
+    h.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    rFonts = OxmlElement("w:rFonts")
+    rFonts.set(qn("w:ascii"), "Times New Roman")
+    rFonts.set(qn("w:hAnsi"), "Times New Roman")
+    rFonts.set(qn("w:eastAsia"), name)
+    rPr.append(rFonts)
+    sz = OxmlElement("w:sz"); sz.set(qn("w:val"), str(int(size * 2))); rPr.append(sz)
+    color = OxmlElement("w:color"); color.set(qn("w:val"), "1F4E79"); rPr.append(color)
+    u = OxmlElement("w:u"); u.set(qn("w:val"), "single"); rPr.append(u)
+    run.append(rPr)
+    t = OxmlElement("w:t"); t.set(qn("xml:space"), "preserve"); t.text = text
+    run.append(t)
+    h.append(run)
+    paragraph._p.append(h)
 
 normal = doc.styles["Normal"]
 normal.font.name = "Times New Roman"
@@ -268,6 +292,13 @@ for label, value, before in [("姓    名", "农雪莲", 100), ("学    号", "2
     r = p.add_run(f"{label}：{value}")
     set_font(r, name="宋体", size=12)
 
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+p.paragraph_format.space_before = Pt(12)
+r = p.add_run("代码仓库：")
+set_font(r, name="宋体", size=12)
+add_hyperlink(p, REPO_URL, REPO_URL, size=12)
+
 # ---------------- 目录 ----------------
 doc.add_section(WD_SECTION.NEW_PAGE)
 add_toc()
@@ -340,7 +371,7 @@ note("注：问题数按“记录条数/月数/天数”计；R4 含边界层缺
 para("14 条规则中，记录唯一性、小时与日覆盖连续性、物理取值范围、优良率自洽、合并重复和标签可得性等 9 条通过；R4、R7、R11 属于部分通过，分别涉及边界层与官方分位字段缺失、CO 与 O₃ 的单位/统计口径差异、节假日与月报的覆盖缺口；R6 和 R8 两条不通过，已按规则修正；R13 用 IQR 识别出 57 个极端值，逐一核对为真实污染过程，全部保留。R14 显示 46 个重叠月份的 PM₂.₅ 月均偏差为 −1.25 μg/m³、MAE 为 3.86 μg/m³、相关系数 0.89，说明官方月报可用于外部核验，但不适合作为逐日模型输入。")
 
 heading("1.3  问题处理与前后对照", 2)
-para("表 3 选取 6 条实际记录，展示处理前后的取值变化。处理原则是：能用物理约束或明确规则修正的，修正并保留标记；无法从原文确定的，保持缺失；整段缺测的强驱动，插补后必须留下标记，避免模型把“插补值”当作真实观测。")
+para("从表 3 中选取 6 条实际记录，展示处理前后的取值变化。处理原则是：能用物理约束或明确规则修正的，修正并保留标记；无法从原文确定的，保持缺失；整段缺测的强驱动，插补后必须留下标记，避免模型把“插补值”当作真实观测。")
 caption("表 3  质量问题处理前后的实际记录对照", above=True)
 ba = pd.read_csv(C.AUDIT / "before_after.csv")
 rows = [(r["对象"], r["字段"], r["处理前"], r["处理后"], r["说明"]) for _, r in ba.iterrows()]
@@ -361,7 +392,7 @@ table(["合并对象", "匹配键", "左记录", "右记录", "匹配数", "未�
       [3.2, 2.0, 1.2, 1.2, 1.2, 3.4, 0.8, 3.0], ["l", "c", "r", "r", "r", "l", "c", "l"], font_size=8)
 para("小时层 34,296 对 34,296 全部匹配，任一侧都没有多余时间戳；日层 1,429 天全部有气象和空气质量记录；官方月报在窗口内 46 个月全部匹配，覆盖 1,400 天，2026-11 的 29 天因月报未发布而留空；官方逐日等级匹配 1,099 天，占 76.9%，其余 330 天没有对应预测。所有连接完成后按 date 检查，最终表 1,429 行、每天 1 行，重复样本为 0。")
 para("未匹配记录并非连接键错误。2022-09—12 的 4 期月报早于建模窗口，不进入合并；2026-11 月报尚未发布，相关日期保留空值；官方预测中 2021—2022 年的记录早于窗口，窗口内另有 330 天因页面缺失或图片解析失败没有等级。对这些记录只做“保留缺口、限定使用范围”的处理，不用相邻日期或模型预测值填补。")
-para("表 5 以 2025-06-15 为例，把整合后的样本逐项还原到原始记录。该日 24 条气象记录的最高气温 32.6 °C、最低 24.8 °C、辐射累计 5,620 W·h/m²（20.23 MJ/m²）、边界层最大 1,075 m；24 条空气质量记录的 O₃ 小时峰值 182 μg/m³，按 8 小时滑动平均取日最大后为 158.5 μg/m³；官方 2025-06 月报 PM₂.₅ 为 12 μg/m³；节假日表无该日记录，按普通周日处理（dow=6）；次日 O₃ MDA8 为 87.5 μg/m³，作为标签回填。")
+para("以表 5 中的 2025-06-15 为例，把整合后的样本逐项还原到原始记录。该日 24 条气象记录的最高气温 32.6 °C、最低 24.8 °C、辐射累计 5,620 W·h/m²（20.23 MJ/m²）、边界层最大 1,075 m；24 条空气质量记录的 O₃ 小时峰值 182 μg/m³，按 8 小时滑动平均取日最大后为 158.5 μg/m³；官方 2025-06 月报 PM₂.₅ 为 12 μg/m³；节假日表无该日记录，按普通周日处理（dow=6）；次日 O₃ MDA8 为 87.5 μg/m³，作为标签回填。")
 caption("表 5  整合样本溯源：2025-06-15 的原始记录与最终取值", above=True)
 tr = pd.read_csv(C.AUDIT / "sample_trace.csv")
 rows = [(r["层级"], r["字段"], r["原始取值"], r["整合后"]) for _, r in tr.iterrows()]
@@ -490,7 +521,14 @@ for line in ['import pandas as pd',
     r.font.name = "Consolas"
     r.font.size = Pt(9.5)
 para("核验脚本检查了行数、字段数、缺失值、重复日期、划分日期和标签阈值，并用标准化 Ridge 做冒烟测试。结果为：1,421 行、55 列、47 个特征，缺失 0、重复日期 0，训练 1,089 天、测试 332 天；O₃ 的 MAE 为 14.90 μg/m³、R² 为 0.589，PM₂.₅ 的 MAE 为 5.33 μg/m³、R² 为 0.655。该结果只用于证明数据集可读、可训练、量级合理，不作为最终模型指标；正式建模仍需在相同划分上比较基线与多模型。")
-para("代码与数据已提交至指南一的 Git 仓库：https://github.com/1NXL1/nanning-aq-ml。仓库内含本次新增的 6 个数据脚本、data/audit 与 data/final 的统计结果、figures/stage2 的 6 张图，以及本报告的 DOCX 文件。")
+p = doc.add_paragraph()
+p.paragraph_format.first_line_indent = Cm(0.74)
+p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+r = p.add_run("代码与数据已提交至指南一的 Git 仓库：")
+set_font(r, name="宋体", size=12)
+add_hyperlink(p, REPO_URL, REPO_URL, size=12)
+r = p.add_run("。仓库内含本次新增的 7 个数据脚本、data/audit 与 data/final 的统计结果、figures/stage2 的 6 张图，以及本报告的 DOCX 文件；根目录 README.md 给出了完整的运行顺序。")
+set_font(r, name="宋体", size=12)
 
 # ============ 5 ============
 heading("5  小结", 1)
