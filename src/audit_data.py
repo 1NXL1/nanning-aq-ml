@@ -146,8 +146,8 @@ def quality_rules(raw, air, wx, off, daily) -> tuple[pd.DataFrame, pd.DataFrame,
     issues = pd.DataFrame([
         dict(编号="I1", 数据源="S1 气象", 问题="边界层高度整段缺测",
              规模="4,368 小时 / 183 天（2024-01-01 08:00—2024-07-01 07:00）",
-             证据="blh_max 缺失率 12.67%，缺测集中在 2024 年上半年",
-             处理依据="边界层高度是 O₃ 日变化的关键驱动，不能整段删除样本；采用月度气候态插补并保留缺失标记"),
+             证据="blh_max 缺失率 12.74%，缺测集中在 2024 年上半年",
+             处理依据="边界层高度是 O₃ 日变化的关键驱动，不能整段删除样本；采用缺测前历史同月中位数插补并保留缺失标记"),
         dict(编号="I2", 数据源="S2 空气质量", 问题="PM10 低于 PM2.5 的物理矛盾",
              规模="4 小时（2023-12-15 08:00—11:00）",
              证据="PM2.5 19.2—20.5 μg/m³，PM10 13.4—15.7 μg/m³",
@@ -178,8 +178,8 @@ def before_after(raw, air, wx, off, daily) -> pd.DataFrame:
     ex = a_raw[(a_raw.pm2_5 > a_raw.pm10)].iloc[0]
     fixed = air[air.time == ex.time].iloc[0]
     blh_date = pd.Timestamp("2024-01-05")
-    # 1 月气候态：用其余年份 1 月的日最大边界层高度中位数，作为插补值
-    jan = daily.loc[(daily.date.dt.month == 1) & (daily.date.dt.year != 2024), "blh_max"]
+    # 只用缺测发生前的历史同月（2023 年 1 月）中位数，与建模插补口径一致
+    jan = daily.loc[(daily.date.dt.month == 1) & (daily.date < "2024-01-01"), "blh_max"]
     blh_fill = float(jan.median())
     m22 = off[(off.year == 2022) & (off.month == 11)].iloc[0]
     fill_row = off[(off.days_light_pollution == 0) & (off.year == 2023)].iloc[0]
@@ -192,7 +192,7 @@ def before_after(raw, air, wx, off, daily) -> pd.DataFrame:
              处理后=f"{fixed.pm10:.1f}（取 max）", 说明="恢复 PM10≥PM2.5 的物理约束"),
         dict(对象="2024-01-05 日表", 字段="blh_max（m）",
              处理前="缺失（当日 24 小时全部缺测）",
-             处理后=f"{blh_fill:.0f}（1 月气候态中位数）", 说明="保留 blh_missing=1 标记"),
+             处理后=f"{blh_fill:.0f}（2023 年 1 月中位数）", 说明="保留 blh_missing=1 标记"),
         dict(对象="2022-11 官方月报", 字段="等级天数合计",
              处理前=f"优 {int(m22.days_excellent)}+良 {int(m22.days_good)}+轻度 {int(m22.days_light_pollution)}={int(m22.grade_sum)} 天（当月 30 天）",
              处理后="grade_consistent=False，剔除", 说明="原网页天数统计口径错误"),

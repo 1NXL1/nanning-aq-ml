@@ -177,7 +177,7 @@ git clone https://github.com/1NXL1/nanning-aq-ml.git
 ### 10.1 最终数据集
 
 - 样本：2023-01-08—2026-11-28，共 1,421 天，无缺失、无重复日期。
-- 特征：47 个，只使用 t 日及以前可获得的观测、气象、日历与滞后项；`blh_max` 缺失的 183 天用同月气候态中位数插补，并保留 `blh_missing` 标记。
+- 特征：47 个，只使用 t 日及以前可获得的观测、气象、日历与滞后项；`blh_max` 缺失的 183 天用 2023 年同月中位数插补（仅用缺测前历史），并保留 `blh_missing` 标记。
 - 标签：`y_next_o3_mda8`、`y_next_pm25_mean`；分类标签 `y_next_o3_exceed`（>160）、`y_high90`（>143.2）、`y_pm25_high`（>43.3）。
 - 划分：`split` 列按时间切分，train 1,089 天（2023-01-08—2025-12-31），test 332 天（2026-01-01—2026-11-28），不打乱、不交叉。
 - 阈值只用训练集计算，测试集不参与标签阈值与任何特征统计。
@@ -194,7 +194,7 @@ X_train, y_train = train[feature_cols], train["y_next_o3_mda8"]
 X_test, y_test = test[feature_cols], test["y_next_o3_mda8"]
 ```
 
-字段说明见 `data/final/data_dictionary.csv`（55 行），划分记录见 `data/final/split_records.csv`，数据集体检结果见 `data/final/verification.json`（Ridge 冒烟测试：O₃ MAE 14.90 / R² 0.589，PM₂.₅ MAE 5.33 / R² 0.655）。
+字段说明见 `data/final/data_dictionary.csv`（55 行），划分记录见 `data/final/split_records.csv`，数据集体检结果见 `data/final/verification.json`（Ridge 冒烟测试：O₃ MAE 14.91 / R² 0.588，PM₂.₅ MAE 5.33 / R² 0.655）。
 
 ### 10.2 候选方案速览
 

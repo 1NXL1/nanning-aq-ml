@@ -175,7 +175,7 @@ save(fig, "fig_q6_coverage")
 findings.append(dict(问题="Q6 关键特征的覆盖是否完整？", 方法="逐月统计边界层缺测天数并绘图",
                      结果="2024-01—2024-07 连续 183 天缺测，占全期 12.7%，其余月份完整",
                      发现="缺失不是随机点缺，而是整段系统性缺测，任何依赖该特征的模型都会在该期失效",
-                     影响="形成 C1（弃用边界层）与 C2（气候态插补+缺失标记）两种候选方案，用样本量和特征完整性权衡"))
+                     影响="形成 C1（弃用边界层）与 C2（缺测前历史同月插补+缺失标记）两种候选方案，用样本量和特征完整性权衡"))
 
 pd.DataFrame(findings).to_csv(C.AUDIT / "eda_findings.csv", index=False, encoding="utf-8-sig")
 print(pd.DataFrame(findings).to_string(max_colwidth=70))

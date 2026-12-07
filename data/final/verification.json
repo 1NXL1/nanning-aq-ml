@@ -15,8 +15,8 @@
     "y_high90": ">143.2 μg/m³",
     "y_pm25_high": ">43.3 μg/m³"
   },
-  "o3_Ridge_MAE": 14.9,
-  "o3_Ridge_R2": 0.589,
+  "o3_Ridge_MAE": 14.91,
+  "o3_Ridge_R2": 0.588,
   "pm25_Ridge_MAE": 5.33,
   "pm25_Ridge_R2": 0.655
 }

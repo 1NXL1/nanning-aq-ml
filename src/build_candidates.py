@@ -2,7 +2,7 @@
 
 C0 全字段原始口径：保留官方月报与 US AQI，要求全部字段完整
 C1 核心特征（弃边界层）：只用观测、气象、日历与滞后项
-C2 核心特征 + 边界层插补：C1 加气候态插补的边界层与缺失标记
+C2 核心特征 + 边界层插补：C1 加缺测前历史同月插补的边界层与缺失标记
 C3 分位数标签：C2 的样本与特征，高值日改用训练集 90 分位定义
 C4 暖季 O₃：C2 中 3—10 月样本，聚焦 O₃ 高发季
 C5 冬季 PM₂.₅：C2 中 11—2 月样本，目标改为 PM₂.₅
@@ -34,7 +34,10 @@ TARGETS = ["y_next_o3_mda8", "y_next_pm25_mean", "y_next_pm10_mean", "y_next_o3_
 
 def load() -> pd.DataFrame:
     df = pd.read_csv(C.PROCESSED / "daily_dataset.csv", parse_dates=["date"]).sort_values("date")
-    df["blh_max_imputed"] = df["blh_max"].fillna(df.groupby(df.date.dt.month)["blh_max"].transform("median"))
+    # 仅用缺测发生前的历史同月中位数（2023 年），避免把 2025/2026 的信息泄漏到 2024 年上半年
+    hist = df[df.date < "2024-01-01"]
+    month_med = hist.groupby(hist.date.dt.month)["blh_max"].median()
+    df["blh_max_imputed"] = df["blh_max"].fillna(df.date.dt.month.map(month_med))
     df["blh_missing"] = df["blh_max"].isna().astype(int)
     return df
 
@@ -79,7 +82,7 @@ def main():
     rows.append(r)
 
     feats_c2 = BASE + ["blh_max_imputed", "blh_missing"]
-    r = make(df, feats_c2, "C2_core_blh", "C1 加边界层气候态插补值与缺失标记（47 个特征）", "保留边界层这一强驱动，同时不丢 2024 年上半年样本")
+    r = make(df, feats_c2, "C2_core_blh", "C1 加边界层历史同月插补值与缺失标记（47 个特征）", "保留边界层这一强驱动，同时不丢 2024 年上半年样本")
     r["设计依据"] = "EDA-Q3 边界层与 O₃ 相关 r=0.55，是仅次于辐射的驱动；插补+标记可两全"
     rows.append(r)
 
