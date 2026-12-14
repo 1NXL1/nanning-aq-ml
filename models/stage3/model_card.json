@@ -1,0 +1,193 @@
+{
+  "版本": "stage3-v1",
+  "训练数据": "2023-01-08 — 2025-12-31，共 1089 天",
+  "特征": {
+    "数量": 47,
+    "列表": [
+      "o3_mda8",
+      "o3_mean",
+      "pm25_mean",
+      "pm10_mean",
+      "no2_mean",
+      "so2_mean",
+      "co_max8h",
+      "t_max",
+      "t_min",
+      "t_mean",
+      "rh_mean",
+      "rh_min",
+      "dew_point_mean",
+      "precip_sum",
+      "pressure_mean",
+      "cloud_mean",
+      "wind_speed_mean",
+      "wind_u_mean",
+      "wind_v_mean",
+      "radiation_sum",
+      "blh_max_imputed",
+      "blh_missing",
+      "dow",
+      "month",
+      "doy",
+      "doy_sin",
+      "doy_cos",
+      "is_weekend",
+      "is_day_off",
+      "is_makeup_workday",
+      "days_to_day_off",
+      "o3_mda8_lag1",
+      "o3_mda8_lag2",
+      "o3_mda8_lag3",
+      "o3_mda8_roll3",
+      "o3_mda8_roll7",
+      "pm25_mean_lag1",
+      "pm25_mean_lag2",
+      "pm25_mean_lag3",
+      "pm25_mean_roll3",
+      "pm25_mean_roll7",
+      "pm10_mean_lag1",
+      "pm10_mean_lag2",
+      "pm10_mean_lag3",
+      "pm10_mean_roll3",
+      "pm10_mean_roll7",
+      "o3_mda8_diff1"
+    ],
+    "说明": "只用 t 日及以前可获得的观测与 t+1 日日历；按顺序输入，缺一不可"
+  },
+  "模型": {
+    "o3_lasso": {
+      "用途": "常规次日 O3 MDA8 预报",
+      "类型": "StandardScaler + Lasso",
+      "alpha": 1.0
+    },
+    "o3_lasso_weighted": {
+      "用途": "高值预警（偏高以上更敏感）",
+      "类型": "StandardScaler + Lasso(加权)",
+      "alpha": 1.0,
+      "样本权重": "1 + I[y≥143.2]"
+    },
+    "pm25_histgb": {
+      "用途": "次日 PM2.5 日均",
+      "类型": "HistGradientBoostingRegressor",
+      "参数": {
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 15,
+        "l2_regularization": 0.0,
+        "min_samples_leaf": 20,
+        "random_state": 42
+      }
+    },
+    "pm25_ridge_alt": {
+      "用途": "PM2.5 备选（验证第二、测试更优，见报告局限）",
+      "类型": "StandardScaler + Ridge",
+      "alpha": 300
+    },
+    "high_logit": {
+      "用途": "次日高 O3 高值日概率",
+      "类型": "StandardScaler + LogisticRegression",
+      "C": 0.5,
+      "标签": "y_high90（>143.2）",
+      "阈值": 0.5
+    }
+  },
+  "测试集结果": {
+    "持续性(明天=今天)": {
+      "备注": "参照",
+      "MAE": 16.797,
+      "RMSE": 20.931,
+      "R2": 0.474,
+      "Bias": -0.077,
+      "高值段MAE": 18.926,
+      "高值段Bias": -9.926,
+      "MAPE": 15.347
+    },
+    "气候态(2023—2025 同月均值)": {
+      "备注": "参照",
+      "MAE": 22.973,
+      "RMSE": 28.491,
+      "R2": 0.025,
+      "Bias": -9.993,
+      "高值段MAE": 48.029,
+      "高值段Bias": -48.029,
+      "MAPE": 20.097
+    },
+    "M0 基线 Lasso": {
+      "备注": "常规预报入选",
+      "MAE": 15.204,
+      "RMSE": 18.948,
+      "R2": 0.569,
+      "Bias": -2.887,
+      "高值段MAE": 22.339,
+      "高值段Bias": -21.822,
+      "MAPE": 13.837
+    },
+    "S2 高值加权 Lasso": {
+      "备注": "高值预警入选",
+      "MAE": 14.743,
+      "RMSE": 18.571,
+      "R2": 0.586,
+      "Bias": -0.061,
+      "高值段MAE": 18.249,
+      "高值段Bias": -16.4,
+      "MAPE": 13.753
+    },
+    "HistGB H2": {
+      "备注": "非线性对照",
+      "MAE": 15.737,
+      "RMSE": 20.127,
+      "R2": 0.513,
+      "Bias": -4.435,
+      "高值段MAE": 24.121,
+      "高值段Bias": -23.424,
+      "MAPE": 13.927
+    }
+  },
+  "高值日结果": {
+    "独立逻辑回归（阈值 0.5）": {
+      "F1": 0.579,
+      "Precision": 0.721,
+      "Recall": 0.484,
+      "PR_AUC": 0.706,
+      "ROC_AUC": 0.885,
+      "Brier": 0.098,
+      "Accuracy": 0.864,
+      "预测正例数": 43
+    },
+    "规则：今天已超标": {
+      "F1": 0.562,
+      "Precision": 0.562,
+      "Recall": 0.562,
+      "PR_AUC": 0.401,
+      "ROC_AUC": 0.729,
+      "Brier": 0.169,
+      "Accuracy": 0.831,
+      "预测正例数": 64
+    },
+    "S2 预测值 ≥143.2": {
+      "F1": 0.593,
+      "Precision": 0.727,
+      "Recall": 0.5,
+      "PR_AUC": 0.46,
+      "ROC_AUC": 0.728,
+      "Brier": 0.133,
+      "Accuracy": 0.867,
+      "预测正例数": 44
+    },
+    "两者取并（任一报警）": {
+      "F1": 0.591,
+      "Precision": 0.667,
+      "Recall": 0.531,
+      "PR_AUC": 0.445,
+      "ROC_AUC": 0.734,
+      "Brier": 0.142,
+      "Accuracy": 0.858,
+      "预测正例数": 51
+    }
+  },
+  "局限": [
+    "测试年 O3 整体偏高（116.3 vs 训练期 106），存在分布漂移",
+    "气象特征为再分析实况而非预报值（完美气象设定）",
+    "污染物来自 CAMS 格点，与国控站观测有系统差"
+  ]
+}

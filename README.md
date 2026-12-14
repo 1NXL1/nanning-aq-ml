@@ -208,3 +208,58 @@ X_test, y_test = test[feature_cols], test["y_next_o3_mda8"]
 | C5 | C2 的 11—2 月样本，主目标 PM₂.₅ | 441 | 冬季 PM₂.₅ 诊断 |
 
 数据集报告见 `report/数据集报告_南宁空气质量次日预测.docx`。
+
+## 11. 指南三：模型比较、调参与最终测试
+
+本阶段沿用指南二确定的任务与数据集（`data/final/model_dataset.csv`，1,421 天 × 47 特征），在原有 train / test 划分内部再切出验证段，用于模型选择；test（2026-01-01—2026-11-28，332 天）只在最后评估一次。
+
+- 三段划分：dev 2023-01-08—2024-12-31（724 天，训练）｜val 2025-01-01—2025-12-31（365 天，选择与调参）｜test 2026 年（332 天，最终测试）。
+- 高值日阈值：O₃ MDA8 > 143.2 μg/m³（训练集 90 分位），PM₂.₅ 高值 > 43.3 μg/m³。
+- 所有方案共用同一划分、同一特征、同一指标体系，结果表落在 `data/modeling/`，图在 `figures/stage3/`。
+
+### 11.1 运行顺序（指南三）
+
+```bash
+python src/m3_step2_compare.py    # 参照方法（持续性/气候态/规则）+ 8 种模型的初始比较
+python src/m3_step3_tuning.py     # 正则强度、树模型参数网格、分类阈值与类别权重
+python src/m3_step4_data_plans.py # 8 个数据方案（特征子集、目标变换、样本范围、加权）
+python src/m3_step5_cases.py      # 分组误差诊断与 6 个典型案例
+python src/m3_step6_improve.py    # 5 种改进（高值加权、专家模型、模型组合）
+python src/m3_step7_stability.py  # 稳定性：5 个验证批次 + 10 次训练重抽
+python src/m3_step8_final.py      # 最终测试并保存模型到 models/stage3/
+python src/m3_predict.py 2026-11-28  # 用保存的模型做单日预测
+```
+
+依赖：`scikit-learn` / `pandas` / `numpy` / `scipy` / `joblib` / `matplotlib`。本环境未安装 LightGBM 与 XGBoost，梯度提升用 `HistGradientBoostingRegressor` 代表。
+
+### 11.2 关键结果（val 与 test）
+
+| 环节 | 结论 | 数字 |
+|---|---|---|
+| 参照方法 | 持续性（明天=今天）已是不弱的基线 | val：O₃ MAE 16.79、PM₂.₅ 7.70；test：16.80 / 5.46 |
+| 初始比较 | 线性模型在 O₃ 上占优，树模型在 PM₂.₅ 上占优 | val 最优：Lasso O₃ 15.37（R² 0.515）；HistGB PM₂.₅ 6.64（R² 0.628） |
+| 高值日识别 | 逻辑回归明显强于树模型与"今天已超标"规则 | val F1 0.585 vs 规则 0.543、随机森林 0.264 |
+| 参数调整 | 正则强度收益大，树模型参数收益小 | Ridge α=1→100：O₃ 16.47→15.32；Lasso α=1.0：15.14；HistGB H2：PM₂.₅ 6.46 |
+| 数据方案 | 8 个方案无一能同时改善两个目标，保留基准 | A0 15.14 / 6.46；去掉边界层 15.10 但 PM₂.₅ 6.52；只训练暖季 15.68；18 个月 15.26 |
+| 改进 | 高值加权 Lasso（k=1.0）以 1.9% 的整体代价换取高值段 12.9% 改善 | 整体 15.14→15.43，高值段 27.21→23.69，偏差 −26.45→−21.47，召回 0.400→0.500 |
+| 稳定性 | 整体 MAE 差异在噪声内，高值段优势稳定 | 5 批 + 10 次重抽：整体 S1 略优（2.4%），高值段 S2 15 轮全胜 |
+| 最终测试（2026） | O₃ 主模型 S2 优于持续性与等权基线 | MAE 14.74、RMSE 18.57、R² 0.586、偏差 −0.06、高值段 18.25 |
+| 最终测试（2026） | PM₂.₅ 用 HistGB，与 Ridge 备选几乎打平 | HistGB 5.52 / R² 0.619；Ridge α=300 5.34 / R² 0.646（选择不稳定，两者都保存） |
+| 高值日判定 | 阈值法略优于独立分类器，并集召回最高 | S2 阈值 F1 0.593 / 召回 0.500；逻辑回归 0.579 / 0.484；并集召回 0.531 |
+
+### 11.3 模型文件
+
+`models/stage3/`：
+
+| 文件 | 内容 | 用途 |
+|---|---|---|
+| `o3_lasso_weighted.joblib` | StandardScaler + Lasso(α=1, 样本权重 1+1[y≥143.2]) | O₃ 主模型（高值预警） |
+| `o3_lasso.joblib` | StandardScaler + Lasso(α=1) | O₃ 对照模型 |
+| `pm25_histgb.joblib` | HistGradientBoostingRegressor(H2) | PM₂.₅ 主模型 |
+| `pm25_ridge_alt.joblib` | StandardScaler + Ridge(α=300) | PM₂.₅ 备选 |
+| `high_logit.joblib` | StandardScaler + LogisticRegression(C=0.5) | 高值日概率 |
+| `model_card.json` | 特征顺序、超参数、测试指标、已知局限 | 复用说明 |
+
+### 11.4 报告
+
+建模实验报告：`report/建模实验报告_南宁空气质量次日预测.docx`（含表 1—14、图 1—13），生成脚本 `src/make_report_stage3.py`。
