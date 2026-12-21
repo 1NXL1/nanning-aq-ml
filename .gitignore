@@ -5,3 +5,11 @@ __pycache__/
 
 data/raw/forecast_images/
 data/raw/ocr_cache.json
+
+# 04 阶段构建产物（体积大，不入库）
+04-软件交付/代码/build/
+04-软件交付/代码/dist/
+04-软件交付/代码/installer_out/
+installer_out/
+dist/
+build/

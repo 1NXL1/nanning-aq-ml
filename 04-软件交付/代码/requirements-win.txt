@@ -1,0 +1,7 @@
+# Windows 打包依赖（版本与训练/保存模型时一致，避免 sklearn 反序列化不兼容）
+# Python 3.12 x64
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+joblib==1.6.0
+pyinstaller==6.16.0
