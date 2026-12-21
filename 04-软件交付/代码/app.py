@@ -201,7 +201,8 @@ class App(tk.Tk):
             card.grid(row=r, column=c, sticky="ew", padx=2, pady=3)
             grid.columnconfigure(c, weight=1)
             name, unit = SHORT_LABELS.get(key, FIELD_LABELS[key])
-            ttk.Label(card, text=f"{name} ({unit})", style="Muted.TLabel").pack(anchor="w")
+            ttk.Label(card, text=f"{name} ({unit})", style="Muted.TLabel",
+                      wraplength=132, justify="left").pack(anchor="w")
             e = ttk.Entry(card, width=10)
             e.pack(fill="x")
             self.entries[key] = e

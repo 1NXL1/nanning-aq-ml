@@ -7,7 +7,7 @@
 ```bash
 python 代码/clean_data.py            # -> ../data/cleaned/*.csv（清洗与缺测标记）
 python 代码/build_dataset.py         # -> ../data/processed/daily_dataset.csv（1,429 天）
-python 代码/aqi.py                   # -> ../data/processed/daily_aqi.csv（AQI 与等级）
+python ../common/aqi.py              # -> ../data/processed/daily_aqi.csv（HJ 633 换算 AQI 与等级）
 python 代码/eda.py                   # -> ../figures/ 探索图
 python 代码/audit_data.py            # -> ../data/audit/*.csv（盘点、14 条规则、7 项问题、合并统计）
 python 代码/eda_stage2.py            # -> ../figures/stage2/fig_q1—q6.png（6 个分析问题）
